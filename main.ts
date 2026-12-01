@@ -82,10 +82,11 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
 
   if (held > 0n) {
     // Holding: maintain the running peak and stop out 250 bps under it.
+    // Cross-multiplied in integers so no rounding can move the trigger.
     if (close > peakClose) peakClose = close;
-    const stopLevel = (peakClose * (10000n - TRAILING_STOP_BPS)) / 10000n;
+    const fellBelowStop = close * 10000n < peakClose * (10000n - TRAILING_STOP_BPS);
     prevGap = gap;
-    if (close < stopLevel) {
+    if (fellBelowStop) {
       return [{ side: 'sell', symbol: SYMBOL, qty: held, max_slippage_bps: MAX_SLIPPAGE_BPS }];
     }
     return [];
